@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+  <title>Digestive Enzyme Match</title>
+  <meta name="description" content="Educational game: match digestive enzymes to their substrates." />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <header class="app-header" role="banner">
+    <h1>Digestive Enzyme Match</h1>
+    <div class="controls-group">
+      <label for="difficulty" class="visually-hidden">Select difficulty</label>
+      <select id="difficulty" aria-label="Difficulty">
+        <option value="easy">Easy (3)</option>
+        <option value="medium">Medium (4)</option>
+        <option value="hard">Hard (6)</option>
+      </select>
+      <button id="newGameBtn" type="button">New Game</button>
+      <button id="hintBtn" type="button" aria-describedby="hintInfo">Hint (2)</button>
+      <button id="pauseBtn" type="button" aria-pressed="false">Pause</button>
+      <button id="themeToggle" type="button" aria-pressed="false" title="Toggle dark mode">🌙</button>
+      <button id="contrastToggle" type="button" aria-pressed="false" title="Toggle high contrast">HC</button>
+    </div>
+    <div class="status" aria-live="polite">
+      <span id="scoreLabel">Score: <strong id="score">0</strong></span>
+      <span id="timerLabel">Time: <strong id="time">00</strong>s</span>
+      <span id="bestLabel" class="best-score">Best: <strong id="bestScore">0</strong></span>
+    </div>
+  </header>
+
+  <main id="game" class="game" aria-describedby="instructions" role="main">
+    <p id="instructions" class="instructions">Tap an enzyme then the matching substrate (or drag on desktop). Match all before time runs out!</p>
+    <div class="board" id="board">
+      <section class="column" aria-label="Enzymes">
+        <h2 class="column-title">Enzymes</h2>
+        <ul id="enzymes" class="card-list" role="list"></ul>
+      </section>
+      <section class="column" aria-label="Substrates">
+        <h2 class="column-title">Substrates</h2>
+        <ul id="substrates" class="card-list" role="list"></ul>
+      </section>
+    </div>
+    <div id="blurbPanel" class="blurb-panel" aria-live="polite"></div>
+  </main>
+
+  <aside class="sr-only" aria-hidden="false" id="hintInfo">Hint will highlight one correct pair briefly.</aside>
+  <div id="live" class="sr-only" aria-live="polite" aria-atomic="true"></div>
+
+  <canvas id="confettiCanvas" class="confetti" aria-hidden="true"></canvas>
+
+  <footer class="app-footer" role="contentinfo">
+    <small>Educational use only. Built for learning digestive enzymes.</small>
+  </footer>
+  <script src="js/app.js" defer></script>
+</body>
+</html>
