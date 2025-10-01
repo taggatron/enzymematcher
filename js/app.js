@@ -3,6 +3,26 @@
    Description: Match enzymes to substrates (mobile friendly, accessible)
 */
 
+// Shape paths (simple, distinct). Each key aligns with enzyme id.
+const SHAPE_PATHS = {
+  amylase: { outer: 'M10 35 Q5 20 18 8 Q35 -2 55 6 Q70 12 82 8 Q96 4 102 16 Q110 32 104 50 Q100 66 84 74 Q70 82 52 78 Q30 74 20 62 Q12 52 10 35 Z', active: 'M48 30 l8 -8 l10 10 l-8 8 l8 8 l-10 10 l-8 -8 l-8 8 l-10 -10 l8 -8 l-8 -8 l10 -10 Z' },
+  protease: { outer: 'M20 20 Q40 -4 70 12 Q94 26 104 48 Q116 74 92 90 Q70 104 50 92 Q34 82 18 88 Q4 94 4 74 Q4 56 10 44 Q14 34 20 20 Z', active: 'M42 36 Q54 24 66 36 Q78 48 66 60 Q54 72 42 60 Q30 48 42 36 Z' },
+  lipase: { outer: 'M36 10 Q50 -2 66 8 Q86 20 100 40 Q112 58 106 78 Q100 96 80 100 Q60 104 44 92 Q28 80 16 66 Q4 52 8 34 Q12 16 24 12 Q30 10 36 10 Z', active: 'M54 40 l18 0 l0 18 l-18 0 Z' },
+  lactase: { outer: 'M30 14 Q50 2 74 14 Q96 26 102 52 Q108 78 90 92 Q72 108 50 100 Q28 92 18 76 Q8 60 8 46 Q8 24 30 14 Z', active: 'M40 40 l10 -10 l10 10 l10 -10 l10 10 l-10 10 l10 10 l-10 10 l-10 -10 l-10 10 l-10 -10 l10 -10 Z' },
+  sucrase: { outer: 'M20 28 Q30 4 56 8 Q82 12 98 30 Q114 48 108 72 Q102 96 74 100 Q46 104 28 88 Q10 72 12 52 Q14 40 20 28 Z', active: 'M50 34 q12 -8 20 4 q8 12 -4 20 q-12 8 -20 -4 q-8 -12 4 -20 Z' },
+  maltase: { outer: 'M24 18 Q44 2 68 12 Q92 22 104 42 Q116 62 106 82 Q96 102 74 100 Q52 98 38 88 Q24 78 16 66 Q8 54 10 40 Q12 26 24 18 Z', active: 'M52 32 l14 0 l0 14 l-14 0 Z m-16 16 l14 0 l0 14 l-14 0 Z m16 16 l14 0 l0 14 l-14 0 Z' }
+};
+
+// Pair color palette (two tones each: enzyme primary, substrate fill accent)
+const PAIR_COLORS = {
+  amylase: ['#1d70f2', '#ffdd57'],
+  protease: ['#c13cf0', '#ffb347'],
+  lipase: ['#14a38b', '#ffd1dc'],
+  lactase: ['#ff5e5b', '#8bd3dd'],
+  sucrase: ['#ff8c42', '#6ecb63'],
+  maltase: ['#5465ff', '#ffc09f']
+};
+
 const ENZYME_SETS = {
   easy: [
     { id: 'amylase', enzyme: 'Amylase', substrate: 'Starch', blurb: 'Amylase breaks starch (a polysaccharide) into smaller sugars like maltose.' },
@@ -39,7 +59,9 @@ let state = {
   selectedEnzyme: null,
   selectedSubstrate: null,
   hintRemaining: 0,
-  locked: false
+  locked: false,
+  soundOn: true,
+  audioCtx: null
 };
 
 // Elements
@@ -54,6 +76,7 @@ const hintBtn = document.getElementById('hintBtn');
 const pauseBtn = document.getElementById('pauseBtn');
 const themeToggle = document.getElementById('themeToggle');
 const contrastToggle = document.getElementById('contrastToggle');
+const soundToggle = document.getElementById('soundToggle');
 const liveRegion = document.getElementById('live');
 const blurbPanel = document.getElementById('blurbPanel');
 const confettiCanvas = document.getElementById('confettiCanvas');
@@ -64,6 +87,19 @@ window.addEventListener('resize', resizeCanvas);
 resizeCanvas();
 
 function shuffle(arr){ return [...arr].sort(()=> Math.random()-0.5); }
+
+function getShapeSVG(id, type) {
+  const shape = SHAPE_PATHS[id];
+  if(!shape) return '';
+  const [colPrimary, colSub] = PAIR_COLORS[id] || ['var(--accent)','var(--accent-alt)'];
+  // data attributes for CSS variables
+  const varStyle = `style="--pair-color:${colPrimary};--pair-color-sub:${colSub};"`;
+  if(type === 'enzyme') {
+    return `<span class="shape-wrapper" ${varStyle}><svg class="shape enzyme-shape" viewBox="0 0 120 120" aria-hidden="true" focusable="false"><path class="outer" d="${shape.outer}" /><path class="active" d="${shape.active}" /></svg></span>`;
+  } else {
+    return `<span class="shape-wrapper" ${varStyle}><svg class="shape substrate-shape" viewBox="0 0 120 120" aria-hidden="true" focusable="false"><path class="active" d="${shape.active}" /></svg></span>`;
+  }
+}
 
 function initGame() {
   clearInterval(state.timerId);
@@ -95,7 +131,8 @@ function createCard(item, type){
   btn.setAttribute('data-type', type);
   btn.setAttribute('aria-pressed', 'false');
   btn.draggable = true;
-  btn.innerHTML = `<span class="label">${type==='enzyme'? item.enzyme : item.substrate}</span>`;
+  // Inject shape svg + label
+  btn.innerHTML = `${getShapeSVG(item.id, type)}<span class="label">${type==='enzyme'? item.enzyme : item.substrate}</span>`;
   btn.addEventListener('click', handleCardClick);
   btn.addEventListener('keydown', handleCardKey);
   btn.addEventListener('dragstart', handleDragStart);
@@ -165,9 +202,11 @@ function attemptIfReady(){
 function handleMatchSuccess(enzymeCard, substrateCard, id){
   state.matches++; state.score += 100; updateScore();
   enzymeCard.dataset.matched = 'true'; substrateCard.dataset.matched = 'true';
-  enzymeCard.classList.add('feedback-correct'); substrateCard.classList.add('feedback-correct');
+  enzymeCard.classList.add('feedback-correct','fit-anim'); substrateCard.classList.add('feedback-correct','fit-anim');
   enzymeCard.setAttribute('aria-disabled','true'); substrateCard.setAttribute('aria-disabled','true');
   blurbPanel.textContent = ENZYME_SETS[state.difficulty].find(d=>d.id===id).blurb;
+  playSound('success');
+  vibrate([15,30,15]);
   announce('Correct match');
   clearSelections();
   if(state.matches === state.total) endGame(true);
@@ -176,6 +215,7 @@ function handleMatchSuccess(enzymeCard, substrateCard, id){
 function handleMatchFail(enzymeCard, substrateCard){
   state.score = Math.max(0, state.score - 10); updateScore();
   enzymeCard.classList.add('feedback-wrong'); substrateCard.classList.add('feedback-wrong');
+  playSound('error'); vibrate([50]);
   announce('Incorrect match');
   setTimeout(()=>{ enzymeCard.classList.remove('feedback-wrong'); substrateCard.classList.remove('feedback-wrong'); }, 450);
   clearSelections();
@@ -197,9 +237,10 @@ function endGame(won){
   clearInterval(state.timerId); state.locked = true;
   if(won){
     const bonus = state.timeLeft * 2; state.score += bonus; updateScore();
+    playSound('win'); vibrate([30,40,30]);
     announce('All matched! You win.');
     launchConfetti();
-  } else { announce('Time up. Game over.'); }
+  } else { playSound('lose'); announce('Time up. Game over.'); vibrate([80,40,80]); }
   saveBest(); renderBest();
 }
 
@@ -313,6 +354,7 @@ pauseBtn.addEventListener('click', togglePause);
 difficultySel.addEventListener('change', ()=> initGame());
 themeToggle.addEventListener('click', toggleTheme);
 contrastToggle.addEventListener('click', toggleContrast);
+soundToggle.addEventListener('click', toggleSound);
 
 document.addEventListener('visibilitychange', ()=> { if(document.hidden) state.paused = true; });
 
@@ -320,9 +362,12 @@ document.addEventListener('visibilitychange', ()=> { if(document.hidden) state.p
 (function loadPrefs(){
   const savedTheme = localStorage.getItem('enzymeMatchTheme');
   if(savedTheme) document.documentElement.setAttribute('data-theme', savedTheme);
+  const savedSound = localStorage.getItem('enzymeMatchSound');
+  if(savedSound==='off') { state.soundOn=false; toggleSound(); }
 })();
 window.addEventListener('beforeunload', ()=>{
   localStorage.setItem('enzymeMatchTheme', document.documentElement.getAttribute('data-theme'));
+  localStorage.setItem('enzymeMatchSound', state.soundOn ? 'on':'off');
 });
 
 // Kickoff

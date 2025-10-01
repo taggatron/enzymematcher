@@ -108,6 +108,10 @@ h1,h2 { margin: 0 0 .5rem; line-height: 1.15; }
   user-select: none;
   outline: none;
   transition: background var(--transition), border-color var(--transition), transform var(--transition), box-shadow var(--transition);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: .35rem;
 }
 @media (min-width: 550px) {
   .card { flex: 0 1 150px; }
@@ -117,6 +121,20 @@ h1,h2 { margin: 0 0 .5rem; line-height: 1.15; }
 .card:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 .card.dragging { opacity: .5; }
 .card .tag { position: absolute; top: .35rem; right: .45rem; font-size: .6rem; background: var(--accent-alt); color: #000; padding: .15rem .35rem; border-radius: 999px; font-weight: 700; letter-spacing: .5px; }
+
+.shape { width: 70px; max-width: 80%; height: auto; display: block; }
+.enzyme-shape .outer { fill: color-mix(in srgb, var(--pair-color, var(--accent)) 18%, var(--bg)); stroke: var(--pair-color, var(--accent)); stroke-width: 2; }
+.enzyme-shape .active { fill: var(--bg); stroke: var(--pair-color, var(--accent)); stroke-width: 2; mix-blend-mode: normal; }
+.substrate-shape .active { fill: var(--pair-color-sub, var(--accent-alt)); stroke: var(--pair-color, var(--accent)); stroke-width: 2; }
+
+.fit-anim { animation: fitSnap .6s ease; }
+@keyframes fitSnap { 0% { transform: scale(.6) rotate(-8deg); opacity:.2;} 50% { transform: scale(1.05) rotate(2deg); opacity:1;} 100% { transform: scale(1) rotate(0); } }
+
+@media (prefers-color-scheme: dark) {
+  [data-theme="dark"] .enzyme-shape .outer { fill: color-mix(in srgb, var(--accent) 25%, var(--bg-alt)); }
+}
+
+.card .label { display: block; }
 
 .feedback-correct { animation: pop .5s; }
 .feedback-wrong { animation: shake .45s; }
@@ -133,11 +151,14 @@ h1,h2 { margin: 0 0 .5rem; line-height: 1.15; }
 
 /* High contrast focus override */
 [data-contrast="high"] .card:focus-visible { outline: 3px solid #ff0; }
+[data-contrast="high"] .enzyme-shape .outer { fill: #000; stroke: #fff; }
+[data-contrast="high"] .enzyme-shape .active { fill: #000; stroke: #ff0; }
+[data-contrast="high"] .substrate-shape .active { fill: #ff0; stroke: #fff; }
 
 /* Dark mode subtle adjustments */
 [data-theme="dark"] .card { --card-bg: #242b37; }
 
 footer a { color: var(--accent); }
 
-.hint-glow { box-shadow: 0 0 0 4px color-mix(in srgb,var(--accent) 65%, transparent), 0 0 0 8px color-mix(in srgb,var(--accent-alt) 55%, transparent); }
+.hint-glow { box-shadow: 0 0 0 4px color-mix(in srgb,var(--pair-color, var(--accent)) 65%, transparent), 0 0 0 8px color-mix(in srgb,var(--pair-color-sub, var(--accent-alt)) 55%, transparent); }
 
