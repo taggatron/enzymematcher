@@ -260,6 +260,33 @@ function announce(msg){
   setTimeout(()=> liveRegion.textContent = msg, 30);
 }
 
+// --- Sound & Haptics (previously omitted due to patch) ---
+function ensureAudio(){
+  if(!state.audioCtx && state.soundOn){
+    try { state.audioCtx = new (window.AudioContext || window.webkitAudioContext)(); }
+    catch(e){ state.soundOn = false; }
+  }
+}
+function playTone(freq, duration, type='sine', gain=0.22){
+  if(!state.soundOn) return; ensureAudio(); if(!state.audioCtx) return;
+  const ctx = state.audioCtx; const osc = ctx.createOscillator(); const g = ctx.createGain();
+  osc.type = type; osc.frequency.value = freq; osc.connect(g); g.connect(ctx.destination);
+  g.gain.setValueAtTime(gain, ctx.currentTime);
+  g.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + duration/1000);
+  osc.start(); osc.stop(ctx.currentTime + duration/1000);
+}
+function playSound(kind){
+  switch(kind){
+    case 'success': playTone(620,140,'triangle',0.25); setTimeout(()=> playTone(880,160,'triangle',0.18),120); break;
+    case 'error': playTone(180,180,'sawtooth',0.15); break;
+    case 'win': playTone(660,150,'square',0.22); setTimeout(()=> playTone(880,170,'square',0.18),150); setTimeout(()=> playTone(1040,220,'square',0.15),320); break;
+    case 'lose': playTone(260,220,'sawtooth',0.18); setTimeout(()=> playTone(200,300,'sawtooth',0.15),200); break;
+  }
+}
+function vibrate(pattern){ if(navigator.vibrate) navigator.vibrate(pattern); }
+function updateSoundButton(){ if(!soundToggle) return; soundToggle.setAttribute('aria-pressed', state.soundOn+''); soundToggle.textContent = state.soundOn ? '🔊' : '🔇'; }
+function toggleSound(){ state.soundOn = !state.soundOn; updateSoundButton(); }
+
 // Hint functionality
 function useHint(){
   if(state.hintRemaining <=0 || state.locked) return;
@@ -354,7 +381,7 @@ pauseBtn.addEventListener('click', togglePause);
 difficultySel.addEventListener('change', ()=> initGame());
 themeToggle.addEventListener('click', toggleTheme);
 contrastToggle.addEventListener('click', toggleContrast);
-soundToggle.addEventListener('click', toggleSound);
+if(soundToggle) soundToggle.addEventListener('click', toggleSound);
 
 document.addEventListener('visibilitychange', ()=> { if(document.hidden) state.paused = true; });
 
@@ -363,13 +390,18 @@ document.addEventListener('visibilitychange', ()=> { if(document.hidden) state.p
   const savedTheme = localStorage.getItem('enzymeMatchTheme');
   if(savedTheme) document.documentElement.setAttribute('data-theme', savedTheme);
   const savedSound = localStorage.getItem('enzymeMatchSound');
-  if(savedSound==='off') { state.soundOn=false; toggleSound(); }
+  if(savedSound==='off') { state.soundOn=false; }
+  updateSoundButton();
 })();
 window.addEventListener('beforeunload', ()=>{
   localStorage.setItem('enzymeMatchTheme', document.documentElement.getAttribute('data-theme'));
   localStorage.setItem('enzymeMatchSound', state.soundOn ? 'on':'off');
 });
 
-// Kickoff
-renderBest();
-initGame();
+// Kickoff (ensure DOM fully parsed; if script is defer this still runs after parse, but fallback added)
+if(document.readyState === 'loading'){
+  document.addEventListener('DOMContentLoaded', ()=> { renderBest(); initGame(); });
+} else {
+  renderBest();
+  initGame();
+}
